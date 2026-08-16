@@ -1,3 +1,5 @@
+# Conexion SSH maquina Virtuales
+
 ## Conectar ssh vm1
 ### ssh vm1@192.168.122.9 
 
@@ -10,16 +12,16 @@
 ## Terminar conexion ssh
 ### sudo poweroff
 
-## Costruir imagenes Docker
+# Costruir imagenes Docker
 ### docker build -t api#-carnet .
 ### docker build -t api1-2023077534
 
-## Levantar zot en VM3
+# Levantar zot en VM3
 
 ### docker run -d -p 5000:5000 --name zot-registry ghcr.io/project-zot/zot-linux-amd64:latest
 
-### por defecto Docker pide que los registros de las iamgenes usen https. pero zot esta corriendo local en la vm3
-### usando el mismo de http plano, entonces le tengo que decir ubuntu que confie en el.
+por defecto Docker pide que los registros de las iamgenes usen https. pero zot esta corriendo local en la vm3
+usando el mismo de http plano, entonces le tengo que decir ubuntu que confie en el.
 
 ### sudo nano /etc/docker/daemon.json
 
@@ -47,3 +49,62 @@ docker push 192.168.122.55:5000/api3-202307534
 ```
 
 ![alt text](image.png)
+
+# Ejecutar API en VM1
+
+ctr no soporta mapeo de puestos nativos o mejor dicho el -p, entonces mejor usar "nerdctl"
+tiene la misma sintaxis que DOcker y funciona sobre Containered
+
+## Instalar nerdctl y plugins CNI
+
+Ejecutar en VM1
+
+´´´
+Descargar la herramienta y los plugins
+wget https://github.com/containerd/nerdctl/releases/download/v1.7.6/nerdctl-full-1.7.6-linux-amd64.tar.gz
+
+Descomprimir en las carpetas del sistema
+sudo tar -C /usr/local -xzf nerdctl-full-1.7.6-linux-amd64.tar.gz
+
+Habilitar el servicio de containerd si no está iniciado
+sudo systemctl enable --now containerd
+´´´
+
+## Descargando imagenes desde Zot con ip VM3
+´´´
+sudo nerdctl --insecure-registry pull 192.168.122.55:5000/api1-202307534
+sudo nerdctl --insecure-registry pull 192.168.122.55:5000/api2-202307534
+´´´
+
+![alt text](image-1.png)
+![alt text](image-2.png)
+
+## Ejecutar el contenedor de la API 1
+
+Para evitar que hago mucho conflicto con otras apis la api 1 la mapeo en 8081 en la VM1
+´´´
+sudo nerdctl run -d -p 8081:8080 --name api1 192.168.122.55:5000/api1-202307534
+´´´
+
+Para evitar que hago mucho conflicto con otras apis la api 2 la mapeo en 8082 en la VM1
+´´´
+sudo nerdctl run -d -p 8082:8080 --name api2 192.168.122.55:5000/api2-202307534
+´´´
+![alt text](image-4.png)
+
+## Verificar que las APIS se ejecutan bien en lal VM1
+´´´
+sudo nerdctl ps
+´´´
+
+![alt text](image-5.png)
+
+## Probar endpoints
+´´´
+curl http://localhost:8081/health
+curl http://localhost:8082/health
+´´´
+
+![alt text](image-6.png)
+
+
