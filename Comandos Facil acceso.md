@@ -59,22 +59,26 @@ tiene la misma sintaxis que DOcker y funciona sobre Containered
 
 Ejecutar en VM1
 
-´´´
-Descargar la herramienta y los plugins
+```
+
+#Descargar la herramienta y los plugins
+
 wget https://github.com/containerd/nerdctl/releases/download/v1.7.6/nerdctl-full-1.7.6-linux-amd64.tar.gz
 
-Descomprimir en las carpetas del sistema
+#Descomprimir en las carpetas del sistema
+
 sudo tar -C /usr/local -xzf nerdctl-full-1.7.6-linux-amd64.tar.gz
 
-Habilitar el servicio de containerd si no está iniciado
+#Habilitar el servicio de containerd si no está iniciado
+
 sudo systemctl enable --now containerd
-´´´
+```
 
 ## Descargando imagenes desde Zot con ip VM3
-´´´
+```
 sudo nerdctl --insecure-registry pull 192.168.122.55:5000/api1-202307534
 sudo nerdctl --insecure-registry pull 192.168.122.55:5000/api2-202307534
-´´´
+```
 
 ![alt text](image-1.png)
 ![alt text](image-2.png)
@@ -82,28 +86,28 @@ sudo nerdctl --insecure-registry pull 192.168.122.55:5000/api2-202307534
 ## Ejecutar el contenedor de la API 1
 
 Para evitar que hago mucho conflicto con otras apis la api 1 la mapeo en 8081 en la VM1
-´´´
+```
 sudo nerdctl run -d -p 8081:8080 --name api1 192.168.122.55:5000/api1-202307534
-´´´
+```
 
 Para evitar que hago mucho conflicto con otras apis la api 2 la mapeo en 8082 en la VM1
-´´´
+```
 sudo nerdctl run -d -p 8082:8080 --name api2 192.168.122.55:5000/api2-202307534
-´´´
+```
 ![alt text](image-4.png)
 
 ## Verificar que las APIS se ejecutan bien en lal VM1
-´´´
+```
 sudo nerdctl ps
-´´´
+```
 
 ![alt text](image-5.png)
 
 ## Probar endpoints
-´´´
+```
 curl http://localhost:8081/health
 curl http://localhost:8082/health
-´´´
+```
 
 ![alt text](image-6.png)
 
