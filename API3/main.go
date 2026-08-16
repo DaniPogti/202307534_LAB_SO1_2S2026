@@ -61,8 +61,8 @@ func callAPI(targetURL, apiName string) http.HandlerFunc {
 
 func main() {
 	http.HandleFunc("GET /health", healthHandler)
-	http.HandleFunc("GET /api3/202307534/call-api1", callAPI("http://192.168.122.9:8080", "API1"))
-	http.HandleFunc("GET /api3/202307534/call-api2", callAPI("http://192.168.122.17:8080", "API2"))
+	http.HandleFunc("GET /api3/202307534/call-api1", callAPI("http://192.168.122.9:8081", "API1"))
+	http.HandleFunc("GET /api3/202307534/call-api2", callAPI("http://192.168.122.9:8082", "API2"))
 
 	fmt.Println("=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-= API 3 ejecutandose en puerto 8080 =-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=")
 	http.ListenAndServe(":8080", nil)

@@ -14,7 +14,11 @@
 
 # Costruir imagenes Docker
 ### docker build -t api#-carnet .
-### docker build -t api1-2023077534
+```
+docker build -t api1-202307534 .
+docker build -t api2-202307534 .
+docker build -t api3-202307534 .
+```
 
 # Levantar zot en VM3
 
@@ -139,3 +143,38 @@ curl http://localhost:8080/health
 ![alt text](image-8.png)
 
 # Probar comunicacion Cruzada
+
+Desde la maquina principal o Host en terminar verificar que funcionen las conexiones
+Recordar que API 1 en VM1 usa puerto 8081 y API 2 usa puerto 8082
+Recordar que API 3 en VM2 usa puerto 8080
+
+## Prueba VM1, api 1 y api 2
+```
+curl http://localhost:8081/health
+curl http://localhost:8082/health
+```
+![alt text](image-9.png)
+
+
+## Prueba VM2, api 3
+```
+curl http://localhost:8080/health
+```
+![alt text](image-10.png)
+
+## Prueba API 1 Comunicacion con api 2 y api 3
+```
+curl http://192.168.122.9:8081/api1/202307534/call-api2
+curl http://192.168.122.9:8081/api1/202307534/call-api3
+```
+
+## Prueba API 2 Comunicacion con api 1 y api 3
+```
+curl http://192.168.122.9:8082/api2/202307534/call-api1
+curl http://192.168.122.9:8082/api2/202307534/call-api3
+```
+
+## Prueba API 3 Comunicacion con api 1 y api 2
+
+curl http://192.168.122.17:8080/api3/202307534/call-api1
+curl http://192.168.122.17:8080/api3/202307534/call-api2
