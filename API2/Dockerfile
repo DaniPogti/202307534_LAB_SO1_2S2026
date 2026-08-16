@@ -1,5 +1,5 @@
 #imagen ligera de Go para compilar el binario --- aqui es compilacion
-FROM golang:1.22-alpine AS builder 
+FROM golang:1.26-alpine AS builder 
 
 #Se hace el directorio de trabajo
 WORKDIR /app
