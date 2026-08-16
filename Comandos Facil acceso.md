@@ -111,4 +111,31 @@ curl http://localhost:8082/health
 
 ![alt text](image-6.png)
 
+# Ejecutar API 3 en VM2 Podman
 
+## Descargar imagen desde Zot
+
+Para que confie en la conexion http del registro local de zot, se usa flag para desactivar la version TLS
+
+```
+podman pull --tls-verify=false 192.168.122.55:5000/api3-202307534
+```
+
+## Ejecutar contenedor de la API3
+
+La vm2 esta dedicada exclusivamente a la api 3, no hay conflicto de puertos entonces se puede usar el 8080.
+Entonces levantamos el contenedor en segundo plano con -d
+
+```
+podman run -d -p 8080:8080 --tls-verify=false --name api3 192.168.122.55:5000/api3-202307534
+```
+
+## Verificar si el contenedor se ejecuta de forma correcta
+```
+podman ps
+curl http://localhost:8080/health
+```
+
+![alt text](image-8.png)
+
+# Probar comunicacion Cruzada
