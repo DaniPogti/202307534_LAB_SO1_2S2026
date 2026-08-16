@@ -9,3 +9,7 @@
 
 ## Terminar conexion ssh
 ### sudo poweroff
+
+## Costruir imagenes Docker
+### docker build -t api#-carnet .
+### docker build -t api1-2023077534
