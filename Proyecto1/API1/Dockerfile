@@ -10,7 +10,7 @@ COPY . .
 # compilar el binario
 RUN go build -o api_app main.go
 
-# --- aqui es ejecucion
+# aqui es ejecucion
 #usa imagen alpine para el contenedor pero una imagen ligera para que no pese mucho
 FROM alpine:latest
 WORKDIR /root/
