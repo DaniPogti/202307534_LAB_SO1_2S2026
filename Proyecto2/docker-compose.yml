@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+#Base de datos calve-valor aqui es donde el Deamon en go va guardar laa info de los contenedores
+#que va ir eliminado y todas sus metricas 
+  valkey:
+    image: valkey/valkey:latest
+    container_name: valkey_db
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+#Visualizacion se conecta a valkey y crea los tableros en dashboards
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana_dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on:
+      - valkey
+    restart: unless-stopped
+
