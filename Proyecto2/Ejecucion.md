@@ -79,3 +79,15 @@ go install github.com/cilium/ebpf/cmd/bpf2go@latest
 '''
 GOPACKAGE=main go run github.com/cilium/ebpf/cmd/bpf2go -type kill_event bpf kill_tracker.c -- -I/usr/include/x86_64-linux-gnu
 '''
+
+## Instalar librerias carpeta daemon
+'''
+go get github.com/redis/go-redis/v9
+go get github.com/cilium/ebpf/ringbuf
+go get github.com/cilium/ebpf/link
+'''
+
+## Ejecutar Daemon
+''' 
+go run .
+'''

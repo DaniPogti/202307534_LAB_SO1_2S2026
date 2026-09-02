@@ -5,10 +5,19 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
+	"syscall"
+
+	"github.com/cilium/ebpf/rlimit"
 )
 
 func main() {
+	// eBPF requiere remover el límite de memoria RAM bloqueable del SO
+	if err := rlimit.RemoveMemlock(); err != nil {
+		log.Printf("Advertencia rlimit: %v", err)
+	}
+
 	fmt.Println("=== Iniciando Daemon de Gestión de Contenedores ===")
 
 	// Levantar Docker Compose (Grafana y Valkey)
@@ -20,13 +29,38 @@ func main() {
 	// Crear el Cronjob en el Sistema Operativo
 	crearCronjob()
 
-	fmt.Println("=== Bloque Inicial Completado ===")
+	fmt.Println("=== Inicialización Completada ===")
+
+	// Conectar a Valkey
+	conectarValkey()
+
+	// Iniciar eBPF (Espia del Kernel)
+	IniciarEBPF()
+
+	// Iniciar el Cerebro Asesino en un hilo (Background)
+	go LoopMonitor()
+
+	// Apagado Seguro (Graceful Shutdown)
+	// esperando hasta que se presione Ctrl+C
+	sigChan := make(chan os.Signal, 1)
+	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
+	<-sigChan
+
+	fmt.Println("\n\n=== APAGANDO DAEMON DE FORMA SEGURA ===")
+	fmt.Println("-> Limpiando Cronjob...")
+	exec.Command("sudo", "rm", "-f", "/etc/cron.d/proyecto2_cron").Run()
+	
+	fmt.Println("-> Descargando Módulo de Kernel...")
+	exec.Command("sudo", "rmmod", "modulo_telemetria").Run()
+	
+	fmt.Println("¡Sistema limpio y apagado!")
+	os.Exit(0)
 }
 
 // Función para levantar la infraestructura usando docker-compose
 func iniciarInfraestructura() {
 	fmt.Println("-> Levantando Valkey y Grafana...")
-	// La carpeta superior a 'daemon' es donde está el docker-compose.yml
+	// La carpeta superior a daemon es donde está el docker-compose.yml
 	cmd := exec.Command("docker-compose", "up", "-d")
 	cmd.Dir = "../"
 	cmd.Stdout = os.Stdout
@@ -41,7 +75,7 @@ func iniciarInfraestructura() {
 func cargarModulo() {
 	fmt.Println("-> Cargando Módulo de Kernel (Fase 2)...")
 	
-	// Usamos rutas absolutas para evitar problemas con sudo
+	// rutas absolutas para evitar problemas con sudo
 	moduloPath, err := filepath.Abs("../modulo/modulo_telemetria.ko")
 	if err != nil {
 		log.Printf("Error calculando ruta: %v\n", err)
