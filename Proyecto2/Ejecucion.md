@@ -9,8 +9,15 @@ docker-compose up -d
 ### Limpiar entorno
 '''
 docker stop $(docker ps -a -q)
+docker rm -f $(docker ps -aq)
 docker rm -f $(docker ps -a -q) este mejor no
 docker-compose down
+
+sudo rm /etc/cron.d/proyecto2_cron
+docker rm -f $(docker ps -aq)
+
+cd ~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto2
+docker-compose up -d
 '''
 
 Ir a navegador y poner http://localhost:3000 usuario y contraseña para ver grafana
