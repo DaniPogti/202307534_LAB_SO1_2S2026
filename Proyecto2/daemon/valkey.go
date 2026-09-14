@@ -50,9 +50,9 @@ func GuardarMetricasRAM(total, libre, uso string) {
 func GuardarTopProceso(pid string, nombre string, ram float64, cpu float64) {
 	if valkeyClient != nil {
 		identificador := fmt.Sprintf("%s (%s)", nombre, pid)
-		// Guardamos en el ranking de RAM
+		// Guardar en el ranking de RAM
 		valkeyClient.ZAdd(ctx, "ranking:ram", redis.Z{Score: ram, Member: identificador})
-		// Guardamos en el ranking de CPU
+		// Guardar en el ranking de CPU
 		valkeyClient.ZAdd(ctx, "ranking:cpu", redis.Z{Score: cpu, Member: identificador})
 	}
 }

@@ -75,7 +75,7 @@ func LoopMonitor() {
 			fmt.Printf("Contenedores de Bajo Consumo estables: %d/3\n", len(bajoConsumo))
 		}
 
-		// 4. Leer el archivo /proc/continfo_pr2_so1_202307534 (El Módulo de la Fase 2)
+		// Leer el archivo /proc/continfo_pr2_so1_202307534 (El modulo Fase 2)
 		procData, err := os.ReadFile("/proc/continfo_pr2_so1_202307534")
 		if err == nil {
 			lineas := strings.Split(string(procData), "\n")
@@ -88,12 +88,17 @@ func LoopMonitor() {
 
 			// Parsear línea por línea
 			for _, linea := range lineas {
+				linea = strings.TrimSpace(linea) // LIMPIEZA MAGISTRAL: Quita los espacios invisibles
+
 				if strings.HasPrefix(linea, "Total_RAM_MB:") {
 					total = strings.Split(linea, ":")[1]
+					total = strings.TrimSpace(total) // Aseguramos que el número venga limpio
 				} else if strings.HasPrefix(linea, "Free_RAM_MB:") {
 					libre = strings.Split(linea, ":")[1]
+					libre = strings.TrimSpace(libre)
 				} else if strings.HasPrefix(linea, "Used_RAM_MB:") {
 					uso = strings.Split(linea, ":")[1]
+					uso = strings.TrimSpace(uso)
 				} else if strings.Contains(linea, ",") { // Es una línea de CSV (PID, Nombre...)
 					partes := strings.Split(linea, ",")
 					if len(partes) >= 6 && partes[0] != "PID" {

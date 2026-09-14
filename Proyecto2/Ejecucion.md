@@ -89,5 +89,13 @@ go get github.com/cilium/ebpf/link
 
 ## Ejecutar Daemon
 ''' 
+go build -o daemon_app
+sudo ./daemon_app
 go run .
+'''
+
+## en carpeta proyecto2
+'''
+docker-compose down
+docker-compose up -d
 '''
