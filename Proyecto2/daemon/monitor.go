@@ -107,7 +107,7 @@ func LoopMonitor() {
 
 		// como cuarto paso se hace el algoritmo de Ordenamiento y Eliminación
 		
-		// ALTO CONSUMO: ordenar de mayor a menor consumo de RAM.
+		// Alto consumo: ordenar de mayor a menor consumo de RAM.
 		sort.Slice(altoConsumo, func(i, j int) bool {
 			return altoConsumo[i].RAM > altoConsumo[j].RAM
 		})
