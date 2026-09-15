@@ -9,9 +9,11 @@ services:
     ports:
       - "6379:6379"
     restart: unless-stopped
+    volumes:
+      - valkey-data:/data
 
 #Visualizacion se conecta a valkey y crea los tableros en dashboards
-  grafana:
+  grafana_dashboard:
     image: grafana/grafana:latest
     container_name: grafana_dashboard
     ports:
@@ -22,4 +24,9 @@ services:
     depends_on:
       - valkey
     restart: unless-stopped
+    volumes:
+      - grafana-storage:/var/lib/grafana
 
+volumes:
+  valkey-data:
+  grafana-storage:

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -23,14 +24,17 @@ func conectarValkey() {
 	if err != nil {
 		log.Printf("Advertencia: No se pudo conectar a Valkey: %v\n", err)
 	} else {
-		fmt.Println("Conectado exitosamente a la base de datos Valkey.")
+		fmt.Println("-> Conectado exitosamente a la base de datos Valkey.")
 	}
 }
 
 // GuardarLog almacena un evento de eBPF en la base de datos
 func GuardarLog(mensaje string) {
 	if valkeyClient != nil {
-		err := valkeyClient.LPush(ctx, "logs_contenedores_eliminados", mensaje).Err()
+		// Se usa el reloj del sistema como Score para que Grafana pueda ordenarlos por fecha
+		score := float64(time.Now().UnixNano())
+		err := valkeyClient.ZAdd(ctx, "historial_asesinatos", redis.Z{Score: score, Member: mensaje}).Err()
+		
 		if err != nil {
 			log.Printf("Error guardando log en Valkey: %v", err)
 		}

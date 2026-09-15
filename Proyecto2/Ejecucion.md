@@ -97,5 +97,6 @@ go run .
 ## en carpeta proyecto2
 '''
 docker-compose down
+./crear_contenedores.sh
 docker-compose up -d
 '''

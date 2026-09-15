@@ -8,6 +8,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	"github.com/cilium/ebpf/rlimit"
 )
@@ -108,15 +109,35 @@ func crearCronjob() {
 
 	// El formato cron: "*/2 * * * *" significa cada 2 minutos
 	// Ejecutado como root mandando a llamar a tu script
-	cronContent := fmt.Sprintf("*/2 * * * * root %s\n", scriptPath)
-	
-	// Escribimos directamente en la carpeta /etc/cron.d/ de Linux
+	// Escribor el Cronjob real en el SO
+	cronContent := fmt.Sprintf("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n*/2 * * * * root %s\n", scriptPath)
 	cmd := exec.Command("sudo", "sh", "-c", fmt.Sprintf("echo '%s' > /etc/cron.d/proyecto2_cron", cronContent))
 	err = cmd.Run()
 	if err != nil {
-		log.Printf("Error al crear el cronjob: %v\n", err)
+		log.Printf("Advertencia: No se pudo configurar el cronjob: %v", err)
 	} else {
-		fmt.Println("Cronjob configurado (se ejecutará cada 2 min).")
+		fmt.Println("   - Archivo oficial de Cronjob inyectado en Linux (/etc/cron.d/).")
 	}
-}
 
+	// Cron Interno de Respaldo (Fallback)
+	go func() {
+		fmt.Println("\n[CRONJOB DAEMON] -> ¡Inyección Inicial! Creando contenedores de prueba...")
+		out, err := exec.Command("bash", scriptPath).CombinedOutput()
+		if err != nil {
+			fmt.Printf("[CRONJOB ERROR] Falló la inyección inicial: %v\nOutput: %s\n", err, string(out))
+		} else {
+			fmt.Println("[CRONJOB EXITO] Contenedores iniciales inyectados.")
+		}
+
+		ticker := time.NewTicker(2 * time.Minute)
+		for range ticker.C {
+			fmt.Println("\n[CRONJOB DAEMON] -> ¡Despertando! Ejecutando creación masiva de contenedores...")
+			out, err := exec.Command("bash", scriptPath).CombinedOutput()
+			if err != nil {
+				fmt.Printf("[CRONJOB ERROR] Falló la inyección periódica: %v\nOutput: %s\n", err, string(out))
+			} else {
+				fmt.Println("[CRONJOB EXITO] Contenedores periódicos inyectados.")
+			}
+		}
+	}()
+}

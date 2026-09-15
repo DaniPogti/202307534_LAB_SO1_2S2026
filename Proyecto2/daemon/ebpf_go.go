@@ -11,26 +11,29 @@ import (
 	"github.com/cilium/ebpf/ringbuf"
 )
 
+// Variables globales para evitar que el Garbage Collector de Go las elimine
+var eBPFObjs bpfObjects
+var eBPFLink link.Link
+
 // IniciarEBPF carga el archivo .o generado por bpf2go y empieza a escuchar eventos
 func IniciarEBPF() {
 	fmt.Println("-> Iniciando Sonda eBPF para escuchar asesinatos (sys_kill)...")
 
 	// Cargar el código compilado del kernel a Go
-	var objs bpfObjects
-	if err := loadBpfObjects(&objs, nil); err != nil {
+	if err := loadBpfObjects(&eBPFObjs, nil); err != nil {
 		log.Fatalf("Error cargando objetos eBPF (¿Corriste bpf2go?): %v", err)
 	}
-	// deja los objetos cargados, no hace defer Close para que siga corriendo
 
 	// Enganchar la función al Tracepoint sys_enter_kill del SO
-	tp, err := link.Tracepoint("syscalls", "sys_enter_kill", objs.TraceKill, nil)
+	var err error
+	eBPFLink, err = link.Tracepoint("syscalls", "sys_enter_kill", eBPFObjs.TraceKill, nil)
 	if err != nil {
 		log.Fatalf("Error abriendo tracepoint: %v", err)
 	}
 	// No hacemos defer Close para que se quede escuchando en background
 
 	// Abrir el Ring Buffer para recibir los eventos
-	rd, err := ringbuf.NewReader(objs.KillEvents)
+	rd, err := ringbuf.NewReader(eBPFObjs.KillEvents)
 	if err != nil {
 		log.Fatalf("Error abriendo ringbuf reader: %v", err)
 	}
@@ -65,8 +68,5 @@ func IniciarEBPF() {
 			}
 		}
 	}()
-
-	// deja que los objetos vivan en background (se limpiarán al cerrar el programa principal)
-	_ = tp
 }
 
