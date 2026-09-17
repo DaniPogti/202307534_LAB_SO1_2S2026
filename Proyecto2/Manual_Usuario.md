@@ -37,6 +37,8 @@ sudo ./daemon_app
 
 Una vez ejecutado, **NO CIERRES LA TERMINAL**. El Daemon se mantendrá vivo en primer plano vigilando tu sistema y cargará todos los Cronjobs. Para apagar el sistema de forma segura, presiona `Ctrl+C`.
 
+![alt text](image-12.png)
+
 ---
 
 ## 3. Monitoreo en Grafana (Dashboard)
