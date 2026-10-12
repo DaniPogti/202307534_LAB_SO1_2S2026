@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: insecure-registry-config
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      name: insecure-registry-config
+  template:
+    metadata:
+      labels:
+        name: insecure-registry-config
+    spec:
+      hostNetwork: true
+      hostPID: true
+      containers:
+      - name: config-updater
+        image: ubuntu
+        securityContext:
+          privileged: true
+        command:
+        - /bin/bash
+        - -c
+        - |
+          # Usar nsenter para ejecutar comandos directamente en el nodo GKE
+          nsenter --target 1 --mount --uts --ipc --net --pid -- bash -c '
+            echo "Configurando Zot como registry inseguro..."
+            mkdir -p /etc/containerd/certs.d/35.223.59.95:443
+            cat <<EOF > /etc/containerd/certs.d/35.223.59.95:443/hosts.toml
+            server = "https://35.223.59.95:443"
+            
+            [host."https://35.223.59.95:443"]
+              capabilities = ["pull", "resolve"]
+              skip_verify = true
+            EOF
+            
+            # Reiniciar containerd para aplicar los cambios inmediatamente
+            systemctl restart containerd
+            echo "Containerd reiniciado."
+          '
+          # Mantener el pod vivo
+          sleep infinity

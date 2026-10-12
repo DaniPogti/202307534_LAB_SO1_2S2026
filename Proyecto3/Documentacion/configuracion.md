@@ -148,3 +148,25 @@ kubectl apply -f apps.yaml
 kubectl apply -f gateway.yaml
 kubectl get pods
 ```
+
+Va asignar una ip
+```
+kubectl get gateway external-gateway
+```
+![alt text](image-13.png)
+
+* rea una carpeta para Locust:
+
+```
+mkdir locust
+cd locust
+```
+
+* ejecutar: 
+```
+sudo docker run -p 8089:8089 -v $PWD:/mnt/locust locustio/locust -f /mnt/locust/locustfile.py
+```
+* ir a http://localhost:8089
+con la ip del  kubectl get gateway external-gateway
+
+![alt text](image-14.png)
