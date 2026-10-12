@@ -49,7 +49,12 @@ func main() {
 
 	fmt.Println("\n\n=== APAGANDO DAEMON DE FORMA SEGURA ===")
 	fmt.Println("-> Limpiando Cronjob...")
-	exec.Command("sudo", "rm", "-f", "/etc/cron.d/proyecto2_cron").Run()
+	
+	user := os.Getenv("SUDO_USER")
+	if user == "" {
+		user = "root"
+	}
+	exec.Command("sh", "-c", fmt.Sprintf("crontab -u %s -l | grep -v 'crear_contenedores.sh' | crontab -u %s -", user, user)).Run()
 	
 	fmt.Println("-> Descargando Módulo de Kernel...")
 	exec.Command("sudo", "rmmod", "modulo_telemetria").Run()
@@ -107,16 +112,24 @@ func crearCronjob() {
 		log.Fatal(err)
 	}
 
-	// El formato cron: "*/2 * * * *" significa cada 2 minutos
-	// Ejecutado como root mandando a llamar a tu script
-	// Escribor el Cronjob real en el SO
-	cronContent := fmt.Sprintf("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n*/2 * * * * root %s\n", scriptPath)
-	cmd := exec.Command("sudo", "sh", "-c", fmt.Sprintf("echo '%s' > /etc/cron.d/proyecto2_cron", cronContent))
+	// Inyectamos el Cronjob en el crontab tradicional
+	cronLine := fmt.Sprintf("*/2 * * * * %s", scriptPath)
+	
+	// obtener el usuario original (portillo) para no inyectarlo en el root
+	user := os.Getenv("SUDO_USER")
+	if user == "" {
+		user = "root"
+	}
+
+	// Comando bash para agregar la línea al crontab del usuario
+	cmdString := fmt.Sprintf("(crontab -u %s -l 2>/dev/null; echo \"%s\") | crontab -u %s -", user, cronLine, user)
+	cmd := exec.Command("sh", "-c", cmdString)
 	err = cmd.Run()
+	
 	if err != nil {
-		log.Printf("Advertencia: No se pudo configurar el cronjob: %v", err)
+		log.Printf("Advertencia: No se pudo configurar el crontab: %v", err)
 	} else {
-		fmt.Println("   - Archivo oficial de Cronjob inyectado en Linux (/etc/cron.d/).")
+		fmt.Printf("   - Cronjob oficial inyectado en el crontab del usuario %s.\n", user)
 	}
 
 	// Cron Interno de Respaldo (Fallback)
@@ -126,7 +139,7 @@ func crearCronjob() {
 		if err != nil {
 			fmt.Printf("[CRONJOB ERROR] Falló la inyección inicial: %v\nOutput: %s\n", err, string(out))
 		} else {
-			fmt.Println("[CRONJOB EXITO] Contenedores iniciales inyectados.")
+			fmt.Printf("%s\n[CRONJOB EXITO] Contenedores iniciales inyectados.\n", string(out))
 		}
 
 		ticker := time.NewTicker(2 * time.Minute)
@@ -136,7 +149,7 @@ func crearCronjob() {
 			if err != nil {
 				fmt.Printf("[CRONJOB ERROR] Falló la inyección periódica: %v\nOutput: %s\n", err, string(out))
 			} else {
-				fmt.Println("[CRONJOB EXITO] Contenedores periódicos inyectados.")
+				fmt.Printf("%s\n[CRONJOB EXITO] Contenedores periódicos inyectados.\n", string(out))
 			}
 		}
 	}()
