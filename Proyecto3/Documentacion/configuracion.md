@@ -1,0 +1,150 @@
+## Nombre Cluster
+* mumnk8s-cluster 
+
+![alt text](image.png)
+![alt text](image-1.png)
+![alt text](image-2.png)
+![alt text](image-3.png)
+![alt text](image-4.png)
+![alt text](image-5.png)
+## ZOT
+
+* zot-registry-vm
+* ip externa: 35.223.59.95
+
+![alt text](image-6.png)
+![alt text](image-7.png)
+![alt text](image-8.png)
+![alt text](image-9.png)
+![alt text](image-10.png)
+![alt text](image-11.png)
+
+* instalando zot:
+
+```
+wget https://github.com/project-zot/zot/releases/download/v2.1.2/zot-linux-amd64 -O zot
+chmod +x zot
+
+mkdir -p certs data
+openssl req -newkey rsa:2048 -nodes -keyout certs/zot.key -x509 -days 365 -out certs/zot.crt -subj "/CN=zot-registry"
+
+
+cat <<EOF > config.json
+{
+  "distSpecVersion": "1.1.0",
+  "storage": {
+    "rootDirectory": "data"
+  },
+  "http": {
+    "address": "0.0.0.0",
+    "port": "443",
+    "tls": {
+      "cert": "certs/zot.crt",
+      "key": "certs/zot.key"
+    }
+  }
+}
+EOF
+
+sudo nohup ./zot serve config.json > zot.log 2>&1 &
+```
+entrar a navegador 
+https://IP_EXTERNA
+https://35.223.59.95
+
+# IMPORTANTEEEEEE
+
+Lo que sí consume créditos rápidamente es tu clúster de GKE (los 3 nodos N1). Si vas a dejar de trabajar en el proyecto por varios días, lo ideal es ir a la consola de GKE, entrar a tu default-pool y cambiar el tamaño de nodos de 3 a 0. Cuando retomes el trabajo, lo vuelves a subir a 3.
+
+apagar la máquina virtual y tu clúster de GKE desde la consola de GCP.
+Si se deja los 3 nodos N1 del clúster encendidos toda la noche, consumirán tus $300 de saldo promocional rápidamente. cuando vuelva a encender la VM, solo abrir el SSH y ejecutar de nuevo "sudo nohup ./zot serve config.json > zot.log 2>&1 &" para levantar Zot.
+
+## Desarrollo y Contenerización de la API REST (Rust)
+
+crear un nuevo proyecto
+
+```
+cargo new api-rust
+cd api-rust
+cargo run
+```
+
+* Como el certificado HTTPS de tu Zot es "autofirmado", Docker local en Ubuntu lo rechazará por seguridad a menos que se le diga que confíe en él. Ejecutar esto en tu terminal para agregarlo como un registry inseguro (reemplaza IP_EXTERNA por la IP de tu VM en GCP):
+
+```
+sudo mkdir -p /etc/docker
+sudo bash -c 'cat <<EOF > /etc/docker/daemon.json
+{
+  "insecure-registries": ["IP_EXTERNA:443"]
+}
+EOF'
+sudo systemctl restart docker
+```
+
+Construye la imagen Docker localmente
+```
+sudo docker build -t api-rust:latest .
+```
+
+* Poner la etiqueta con la ruta del servidor Zot y subirla (push). cambiar IP_EXTERNA:
+```
+sudo docker tag api-rust:latest IP_EXTERNA:443/api-rust:v1
+
+sudo docker push IP_EXTERNA:443/api-rust:v1
+
+si este ultimo falla en shh de zot de google ejecutar 
+sudo nohup ./zot serve config.json > zot.log 2>&1 &
+ps aux | grep zot
+```
+
+## Desarrollo y Contenerización del Deployment 1 (Go - Cliente gRPC)
+
+* en carpeta raiz proyecto 3 crear nuevo servicio go
+
+```
+cd ..
+mkdir api-go-client
+cd api-go-client
+go mod init api-go-client
+```
+
+* Escribir el servidor HTTP en Go (main.go)
+
+solo recibirá el JSON para validar que la comunicación entre Rust y Go funciona
+
+* Crear el Dockerfile para Go
+
+* Construir y subir la imagen a Zot
+Como ya se agrego la IP como registry inseguro, Docker ya confía en el servidor. Ejecutar comandos para compilar la imagen localmente y empujarla hacia tu máquina virtual en GCP (reemplaza IP_EXTERNA por la IP que se esta usando):
+
+```
+sudo docker build -t api-go-client:latest .
+sudo docker tag api-go-client:latest IP_EXTERNA:443/api-go-client:v1
+sudo docker push IP_EXTERNA:443/api-go-client:v1
+```
+
+## Conexión al Clúster y Despliegue en GKE con Gateway API
+
+instalasr: 
+sudo snap install google-cloud-cli --classic
+sudo snap install kubectl --classic
+gcloud auth login
+
+*pegar codigo de esta seccion: 
+gcloud container clusters get-credentials mumnk8s-cluster --zone us-central1-a --project mumnk8s-proyecto3-511417
+![alt text](image-12.png)
+
+y despues verificar 
+
+kubectl get nodes
+
+* Crear manifiestos de las Aplicaciones (Deployments y Services) En la raíz de proyecto3, crear una nueva carpeta para los manifiestos:
+```
+mkdir k8s
+cd k8s
+```
+```
+kubectl apply -f apps.yaml
+kubectl apply -f gateway.yaml
+kubectl get pods
+```

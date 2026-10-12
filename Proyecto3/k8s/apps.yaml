@@ -1,0 +1,67 @@
+# Deployment y Service para Go
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-client-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: go-client
+  template:
+    metadata:
+      labels:
+        app: go-client
+    spec:
+      containers:
+      - name: go-client
+      #Cambiar por ip
+        image: 35.223.59.95:443/api-go-client:v1
+        ports:
+        - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: go-client-service
+spec:
+  selector:
+    app: go-client
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8080
+---
+# Deployment y Service para Rust
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rust-api-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rust-api
+  template:
+    metadata:
+      labels:
+        app: rust-api
+    spec:
+      containers:
+      - name: rust-api
+      #Cambiar por ip
+        image: 35.223.59.95:443/api-rust:v1
+        ports:
+        - containerPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rust-api-service
+spec:
+  selector:
+    app: rust-api
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8000

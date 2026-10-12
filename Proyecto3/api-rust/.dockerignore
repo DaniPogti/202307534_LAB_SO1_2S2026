@@ -1,0 +1,4 @@
+cat <<EOF > .dockerignore
+target/
+Cargo.lock
+EOF
