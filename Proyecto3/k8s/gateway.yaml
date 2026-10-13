@@ -12,7 +12,7 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: HTTPRoute
 metadata:
-  name: rust-api-route
+  name: traffic-route
 spec:
   parentRefs:
   - name: external-gateway
@@ -22,5 +22,5 @@ spec:
         type: PathPrefix
         value: /grpc-202307534
     backendRefs:
-    - name: rust-api-service
+    - name: go-client-service  # ahora entra a Go
       port: 80

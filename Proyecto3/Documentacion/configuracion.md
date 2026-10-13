@@ -170,3 +170,21 @@ sudo docker run -p 8089:8089 -v $PWD:/mnt/locust locustio/locust -f /mnt/locust/
 con la ip del  kubectl get gateway external-gateway
 
 ![alt text](image-14.png)
+
+# Procesamiento y Encolamiento (Go y RabbitMQ)
+
+* subir iamgen zot v2
+```
+sudo docker build -t api-go-client:latest .
+sudo docker tag api-go-client:latest 35.223.59.95:443/api-go-client:v2
+sudo docker push 35.223.59.95:443/api-go-client:v2
+```
+
+
+## Diseño de la estructura del Cliente Go (Receptor gRPC)
+
+## Despliegue y configuración del Broker de Mensajes (RabbitMQ)
+
+## Integración del Productor de Mensajes en Go
+
+## Pruebas de Integración End-to-End de la Fase 2

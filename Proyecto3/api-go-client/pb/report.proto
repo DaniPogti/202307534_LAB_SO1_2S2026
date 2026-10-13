@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+// Define el paquete para el código generado
+package reportpb;
+option go_package = "./pb";
+
+// Estructura del reporte
+message WarReport {
+    string country = 1;
+    int32 warplanes_in_air = 2;
+    int32 warships_in_water = 3;
+    string timestamp = 4;
+}
+
+// Respuesta del servidor
+message Reply {
+    string message = 1;
+}
+
+// El servicio gRPC que enviará el reporte
+service ReportService {
+    rpc SendReport (WarReport) returns (Reply);
+}
