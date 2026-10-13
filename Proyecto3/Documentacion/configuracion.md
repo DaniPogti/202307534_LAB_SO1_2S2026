@@ -159,7 +159,7 @@ kubectl get gateway external-gateway
 
 ```
 mkdir locust
-cd locust
+cd locust 
 ```
 
 * ejecutar: 

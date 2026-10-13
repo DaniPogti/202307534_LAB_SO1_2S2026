@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: cert-injector
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      name: cert-injector
+  template:
+    metadata:
+      labels:
+        name: cert-injector
+    spec:
+      hostPID: true
+      containers:
+      - name: injector
+        image: alpine:latest
+        securityContext:
+          privileged: true
+        command:
+        - /bin/sh
+        - -c
+        - |
+          # Agregar el certificado a la lista de confianza del host
+          if ! grep -q "Zot Registry" /host/etc/ssl/certs/ca-certificates.crt; then
+            echo "" >> /host/etc/ssl/certs/ca-certificates.crt
+            echo "# Zot Registry Certificate" >> /host/etc/ssl/certs/ca-certificates.crt
+            cat /tmp/zot/zot.crt >> /host/etc/ssl/certs/ca-certificates.crt
+            echo "Certificado agregado exitosamente."
+            
+            # Reiniciar containerd para que lea los nuevos certificados
+            nsenter --target 1 --mount --uts --ipc --net --pid -- systemctl restart containerd
+          else
+            echo "El certificado ya estaba instalado."
+          fi
+          sleep infinity
+        volumeMounts:
+        - name: host-etc
+          mountPath: /host/etc
+        - name: cert-volume
+          mountPath: /tmp/zot
+      volumes:
+      - name: host-etc
+        hostPath:
+          path: /etc
+      - name: cert-volume
+        configMap:
+          name: zot-cert

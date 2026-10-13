@@ -23,21 +23,21 @@ spec:
         - /bin/bash
         - -c
         - |
-          # Usar nsenter para ejecutar comandos directamente en el nodo GKE
           nsenter --target 1 --mount --uts --ipc --net --pid -- bash -c '
-            echo "Configurando Zot como registry inseguro..."
-            mkdir -p /etc/containerd/certs.d/35.223.59.95:443
-            cat <<EOF > /etc/containerd/certs.d/35.223.59.95:443/hosts.toml
-            server = "https://35.223.59.95:443"
+            echo "Inyectando regla en config.toml principal..."
             
-            [host."https://35.223.59.95:443"]
-              capabilities = ["pull", "resolve"]
-              skip_verify = true
-            EOF
-            
-            # Reiniciar containerd para aplicar los cambios inmediatamente
-            systemctl restart containerd
-            echo "Containerd reiniciado."
+            if ! grep -q "35.223.59.95" /etc/containerd/config.toml; then
+              echo "" >> /etc/containerd/config.toml
+              echo "[plugins.\"io.containerd.grpc.v1.cri\".registry.mirrors.\"35.223.59.95:443\"]" >> /etc/containerd/config.toml
+              echo "  endpoint = [\"https://35.223.59.95:443\"]" >> /etc/containerd/config.toml
+              echo "[plugins.\"io.containerd.grpc.v1.cri\".registry.configs.\"35.223.59.95:443\".tls]" >> /etc/containerd/config.toml
+              echo "  insecure_skip_verify = true" >> /etc/containerd/config.toml
+              
+              systemctl restart containerd
+              echo "Regla inyectada y containerd reiniciado."
+            else
+              systemctl restart containerd
+              echo "La regla ya existia, containerd reiniciado."
+            fi
           '
-          # Mantener el pod vivo
           sleep infinity
