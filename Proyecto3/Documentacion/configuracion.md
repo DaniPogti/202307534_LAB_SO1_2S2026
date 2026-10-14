@@ -180,7 +180,11 @@ sudo docker tag api-go-client:latest 35.223.59.95:443/api-go-client:v2
 sudo docker push 35.223.59.95:443/api-go-client:v2
 ```
 
-
+* entrar a http://localhost:15672
+admin y admin123
+```
+kubectl port-forward svc/rabbitmq-service 15672:15672 
+```
 ## Diseño de la estructura del Cliente Go (Receptor gRPC)
 
 ## Despliegue y configuración del Broker de Mensajes (RabbitMQ)

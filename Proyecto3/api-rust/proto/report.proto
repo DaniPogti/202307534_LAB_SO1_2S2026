@@ -1,0 +1,14 @@
+syntax = "proto3";
+package reportpb;
+message WarReport {
+    string country = 1;
+    int32 warplanes_in_air = 2;
+    int32 warships_in_water = 3;
+    string timestamp = 4;
+}
+message Reply {
+    string message = 1;
+}
+service ReportService {
+    rpc SendReport (WarReport) returns (Reply);
+}

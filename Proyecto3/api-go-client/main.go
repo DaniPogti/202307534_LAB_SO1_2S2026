@@ -54,7 +54,7 @@ func receiveReportHandler(w http.ResponseWriter, r *http.Request) {
         Timestamp:       report.Timestamp,
     }
 
-    // Enviar la petición con un timeout de 5 segundos
+    // Enviar la petición con un timeout
     ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
     defer cancel()
 
@@ -75,8 +75,16 @@ func receiveReportHandler(w http.ResponseWriter, r *http.Request) {
     })
 }
 
+// Health Check: Le dice a Google Cloud que el pod está vivo
+func healthCheckHandler(w http.ResponseWriter, r *http.Request) {
+    fmt.Fprint(w, "OK - Go Vivo")
+}
+
 func main() {
-    http.HandleFunc("/insert", receiveReportHandler)
+    // Rutas
+    http.HandleFunc("/", healthCheckHandler)
+    http.HandleFunc("/grpc-202307534/insert", receiveReportHandler)
+
     fmt.Println("Servidor Go (Cliente gRPC) iniciando en el puerto 8080...")
     log.Fatal(http.ListenAndServe(":8080", nil))
 }
