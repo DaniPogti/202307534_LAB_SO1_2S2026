@@ -218,3 +218,12 @@ operator-sdk init --plugins=helm
 operator-sdk create api --group=db --version=v1alpha1 --kind=ValkeyInstance
 va crear helm-charts/valkeyinstance esto es importante
 
+## Configuración del Helm Chart y Persistencia de Valkey
+
+* Navegar a la carpeta de plantillas y limpiar los archivos por defecto: 
+cd helm-charts/valkeyinstance/templates
+rm -f *.yaml
+* Crear el PersistentVolumeClaim (pvc.yaml)
+
+## Despliegue del Operator y creación de la Instancia Valkey
+

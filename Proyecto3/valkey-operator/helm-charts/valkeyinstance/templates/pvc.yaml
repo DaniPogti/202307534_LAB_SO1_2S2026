@@ -1,0 +1,14 @@
+cat << 'EOF' > pvc.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "valkeyinstance.fullname" . }}-pvc
+  labels:
+    {{- include "valkeyinstance.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+EOF
