@@ -260,3 +260,26 @@ go get github.com/redis/go-redis/v9
 sudo docker build -t go-consumer:latest .
 sudo docker tag go-consumer:latest 35.223.59.95:443/go-consumer:v2
 sudo docker push 35.223.59.95:443/go-consumer:v2
+
+# Visualización, Ruta Alternativa y Pruebas de Carga
+
+## Extender el Operator para administrar Grafana
+
+* dentro de valkey-operator crear api para grafana
+operator-sdk create api --group=monitoring --version=v1alpha1 --kind=GrafanaInstance
+ls -l helm-charts/
+```
+portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3/valkey-operator$ ls -l helm-charts/
+total 8
+drwxr-xr-x 3 portillo portillo 4096 oct 20 15:54 grafanainstance
+drwxrwxr-x 3 portillo portillo 4096 oct 20 15:39 valkeyinstance
+```
+
+## Configurar el Helm Chart de Grafana
+
+* Sobrescribir los archivos de Grafana con archivos YAML
+
+* Compilar y subir la versión 3 del Operator
+cd valkey-operator
+sudo docker build -t 35.223.59.95:443/valkey-operator:v3 .
+sudo docker push 35.223.59.95:443/valkey-operator:v3

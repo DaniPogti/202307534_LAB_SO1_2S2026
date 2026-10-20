@@ -3,4 +3,5 @@
 # It should be run by config/default
 resources:
 - bases/db.my.domain_valkeyinstances.yaml
+- bases/monitoring.my.domain_grafanainstances.yaml
 #+kubebuilder:scaffold:crdkustomizeresource
