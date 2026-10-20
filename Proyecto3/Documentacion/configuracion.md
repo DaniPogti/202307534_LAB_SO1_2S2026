@@ -192,3 +192,29 @@ kubectl port-forward svc/rabbitmq-service 15672:15672
 ## Integración del Productor de Mensajes en Go
 
 ## Pruebas de Integración End-to-End de la Fase 2
+
+## Crear el módulo del Consumidor en Go
+```
+mkdir go-consumer
+cd go-consumer
+go mod init go-consumer
+```
+## Creación del esqueleto del Operator para Valkey.
+
+wget https://github.com/operator-framework/operator-sdk/releases/download/v1.34.1/operator-sdk_linux_amd64
+chmod +x operator-sdk_linux_amd64
+sudo mv operator-sdk_linux_amd64 /usr/local/bin/operator-sdk
+operator-sdk version
+
+## Crear el entorno del Operador
+
+cd Proyecto3
+mkdir valkey-operator
+cd valkey-operator
+
+## Inicializar el proyecto y crear el CRD
+
+operator-sdk init --plugins=helm
+operator-sdk create api --group=db --version=v1alpha1 --kind=ValkeyInstance
+va crear helm-charts/valkeyinstance esto es importante
+
