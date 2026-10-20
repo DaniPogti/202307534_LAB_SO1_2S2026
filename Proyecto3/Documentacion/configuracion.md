@@ -227,3 +227,36 @@ rm -f *.yaml
 
 ## Despliegue del Operator y creación de la Instancia Valkey
 
+ir a cd ~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3/valkey-operator
+
+* Compilar y subir el Operator a Zot 
+sudo docker build -t 35.223.59.95:443/valkey-operator:v1 .
+sudo docker push 35.223.59.95:443/valkey-operator:v1
+
+* Instalar el Operator en el Clúster
+make deploy IMG=35.223.59.95:443/valkey-operator:v1
+
+* Desplegar la base de datos Valkey
+kubectl apply -f config/samples/db_v1alpha1_valkeyinstance.yaml
+
+* verificar 
+```
+portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3/valkey-operator$ kubectl get pods
+NAME                                     READY   STATUS    RESTARTS      AGE
+go-client-deployment-58869868c7-9d5mw    1/1     Running   0             61m
+go-consumer-deployment-586b89d4d-4sqwf   1/1     Running   0             57m
+rabbitmq-deployment-7f98dd4fc5-gds7j     1/1     Running   0             61m
+rust-api-deployment-76b8dbf765-rccz8     1/1     Running   2 (61m ago)   61m
+valkey-deployment-59fdcf4545-bhshz       1/1     Running   0             114s
+```
+
+* Regresar a la carpeta del Consumidor
+cd ~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3/go-consumer
+
+* Instalar el cliente de Valkey (Redis)
+go get github.com/redis/go-redis/v9
+
+* Actualizar la lógica (main.go) y actualizar
+sudo docker build -t go-consumer:latest .
+sudo docker tag go-consumer:latest 35.223.59.95:443/go-consumer:v2
+sudo docker push 35.223.59.95:443/go-consumer:v2

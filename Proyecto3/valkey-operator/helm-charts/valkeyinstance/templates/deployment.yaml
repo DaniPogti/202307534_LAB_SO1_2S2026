@@ -1,23 +1,20 @@
-cat << 'EOF' > deployment.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "valkeyinstance.fullname" . }}
-  labels:
-    {{- include "valkeyinstance.labels" . | nindent 4 }}
+  name: valkey-deployment
 spec:
-  replicas: {{ .Values.replicaCount | default 1 }}
+  replicas: 1
   selector:
     matchLabels:
-      {{- include "valkeyinstance.selectorLabels" . | nindent 6 }}
+      app: valkey
   template:
     metadata:
       labels:
-        {{- include "valkeyinstance.selectorLabels" . | nindent 8 }}
+        app: valkey
     spec:
       containers:
         - name: valkey
-          image: "valkey/valkey:latest"
+          image: valkey/valkey:latest
           ports:
             - containerPort: 6379
           volumeMounts:
@@ -26,5 +23,4 @@ spec:
       volumes:
         - name: valkey-data
           persistentVolumeClaim:
-            claimName: {{ include "valkeyinstance.fullname" . }}-pvc
-EOF
+            claimName: valkey-pvc
