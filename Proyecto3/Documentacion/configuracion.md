@@ -385,7 +385,7 @@ kubectl get svc
 ```
 
 Resultado: 
-```
+```bash
 portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3$ kubectl get pods
 NAME                                      READY   STATUS    RESTARTS   AGE
 go-client-deployment-58869868c7-9d5mw     1/1     Running   0          6h13m
@@ -408,24 +408,71 @@ portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_
 
 ## Demostración de Flujo Asíncrono y Autoescalado (HPA)
 
-Prueba de sistema que soporta alta concurrencia, encola en RabbitMQ, y que los consumidores en Go insertan en la base de datos Valkey
+1. Obtener la IP Pública de tu API en Rust
+```
+kubectl get svc
+```
 
-* Iniciar el ataque
+Muestra: 
+```bash
+portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3$ kubectl get svc
+NAME                TYPE           CLUSTER-IP       EXTERNAL-IP       PORT(S)                               AGE
+go-client-service   ClusterIP      34.118.225.166   <none>            80/TCP                                8d
+grafana-service     LoadBalancer   34.118.234.1     136.119.200.239   80:30589/TCP                          19h
+kubernetes          ClusterIP      34.118.224.1     <none>            443/TCP                               8d
+rabbitmq-service    ClusterIP      34.118.234.23    <none>            5672/TCP,15672/TCP                    7d20h
+rust-api-dapr       ClusterIP      None             <none>            80/TCP,50001/TCP,50002/TCP,9090/TCP   17h
+rust-api-service    ClusterIP      34.118.229.86    <none>            80/TCP                                8d
+valkey-service      ClusterIP      34.118.238.114   <none>            6379/TCP                              22h
+```
 
-Abrir la interfaz web de Locust (o ejecútalo en consola).
+2. Preparar los Monitores (Terminales 1 y 2)
 
-Apunta a la IP externa (LoadBalancer) de tu API en Rust.
+Terminal 1 (Monitor de Autoescalado HPA):Este comando se queda "escuchando" (-w) y registrará cada vez que Kubernetes decida crear un nuevo clon la API.
 
-Configura un ataque masivo (ej. 1000 usuarios concurrentes).
+```
+kubectl get hpa -w
+```
+```bash
+portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3$ kubectl get hpa -w
+NAME                  REFERENCE                        TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+rust-api-deployment   Deployment/rust-api-deployment   cpu: 3%/30%   1         3         1          18h
+```
 
-Paso B: Ver el Autoescalado (Consola 1)
+Terminal 2 (Monitor del Consumidor en Go): Este comando mostrará en tiempo real cómo el trabajador en Go extrae los datos de RabbitMQ asíncronamente y los guarda en Valkey.
 
-Comando: kubectl get hpa -w
+```
+kubectl logs -f deployment/go-consumer-deployment
+```
 
-Qué debe mostrar: Verás cómo la columna TARGETS sube (ej. 311% / 50%) y la columna REPLICAS sube automáticamente de 1 a 3 (o el máximo que hayas configurado).
+```bash
+Guardado en BD - País: chn
+Guardado en BD - País: rus
+Guardado en BD - País: gtm
+Guardado en BD - País: esp
+Guardado en BD - País: chn
+```
 
-Paso C: Ver el Consumo en Go (Consola 2)
+3. Lanzar el Ataque de Estrés con Locust
 
-Comando: kubectl logs deployment/go-consumer-deployment -f
+Abrir una tercera terminal para iniciar la herramienta de pruebas de carga. 
+En la carpeta Locust (locustfile.py) y levantar el servidor web de la herramienta ir a http://localhost:8089
+```
+sudo docker run -p 8089:8089 -v $PWD:/mnt/locust locustio/locust -f /mnt/locust/locustfile.py
+kubectl port-forward deployment/rabbitmq-deployment 15672:15672
+```
+```bash
+portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3/locust$ sudo docker run -p 8089:8089 -v $PWD:/mnt/locust locustio/locust -f /mnt/locust/locustfile.py
+[sudo] contraseña para portillo: 
+[2026-10-21 18:05:55,263] 2e27d6c3b446/INFO/locust.main: Starting Locust 2.46.7
+[2026-10-21 18:05:55,263] 2e27d6c3b446/INFO/locust.main: Starting web interface at http://0.0.0.0:8089, press enter to open your default browser.
+[2026-10-21 18:07:13,149] 2e27d6c3b446/INFO/locust.runners: Ramping to 1 users at a rate of 1.00 per second
+[2026-10-21 18:07:13,151] 2e27d6c3b446/INFO/locust.runners: All users spawned: {"MilitaryTrafficUser": 1} (1 total users)
+[2026-10-21 18:07:26,335] 2e27d6c3b446/INFO/locust.runners: Ramping to 1 users at a rate of 10.00 per second
+[2026-10-21 18:07:26,336] 2e27d6c3b446/INFO/locust.runners: All users spawned: {"MilitaryTrafficUser": 1} (1 total users)
+[2026-10-21 18:07:34,789] 2e27d6c3b446/INFO/locust.runners: Ramping to 10 users at a rate of 10.00 per second
+[2026-10-21 18:07:34,793] 2e27d6c3b446/INFO/locust.runners: All users spawned: {"MilitaryTrafficUser": 10} (10 total users)
+[2026-10-21 18:07:53,864] 2e27d6c3b446/INFO/locust.runners: Ramping to 10 users at a rate of 10.00 per second
+[2026-10-21 18:07:53,868] 2e27d6c3b446/INFO/locust.runners: All users spawned: {"MilitaryTrafficUser": 10} (10 total users)
+```
 
-Qué debe mostrar: Un flujo constante de logs imprimiendo los datos que se están leyendo de RabbitMQ y guardando en Valkey.
