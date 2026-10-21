@@ -283,3 +283,149 @@ drwxrwxr-x 3 portillo portillo 4096 oct 20 15:39 valkeyinstance
 cd valkey-operator
 sudo docker build -t 35.223.59.95:443/valkey-operator:v3 .
 sudo docker push 35.223.59.95:443/valkey-operator:v3
+
+* Actualizar el Operator en el Clúster
+make deploy IMG=35.223.59.95:443/valkey-operator:v3
+
+* Enviar la orden para crear Grafana
+kubectl apply -f config/samples/monitoring_v1alpha1_grafanainstance.yaml
+
+* Verificar los Pods y obtener la IP
+kubectl get pods
+kubectl get svc grafana-service
+```
+portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3/valkey-operator$ kubectl get svc grafana-service
+NAME              TYPE           CLUSTER-IP     EXTERNAL-IP       PORT(S)        AGE
+grafana-service   LoadBalancer   34.118.234.1   136.119.200.239   80:30589/TCP   91s
+```
+
+## Autoescalado (HPA) de la API en Rust
+
+* Asignar CPU base a la API en Rust: inyectarle al Deployment actual una solicitud mínima de CPU (50 milicores). Esto le dará a Kubernetes una regla de medición
+kubectl set resources deployment/rust-api-deployment --requests=cpu=50m
+
+* Crear la regla de Autoescalado (HPA): Escalar entre 1 y 3 réplicas cuando el uso promedio de CPU pase del 30%
+kubectl autoscale deployment rust-api-deployment --cpu-percent=30 --min=1 --max=3
+
+* Verificar el HPA
+kubectl get hpa
+
+# Pruebas de Carga y Rendimiento
+
+* Ir a Locust http://localhost:8089. lanzar nueva agresiva: Number of users: 1000, Spawn rate: 100
+
+* Ver el Autoescalado en vivo: kubectl get hpa -w
+
+* Verificar los clones de Rust: 
+Cuando se mire que las réplicas aumentaron, Ctrl + C para salir de la vista en vivo del HPA y revisa tus pods
+kubectl get pods
+se deven ver varios pods llamados rust-api-deployment-... etc
+![alt text](image-15.png)
+
+# sidecar de Dapr y la seguridad de Falco
+
+## Implementación de Seguridad con Falco
+
+* Agregar el repositorio de Falco
+helm repo add falcosecurity https://falcosecurity.github.io/charts
+helm repo update
+
+* Crear la regla de detección personalizada: crear un archivo que le indicará a Falco exactamente qué buscar. mensaje de salida (output) es mi carnet 202307534 falco-values.yaml
+
+* Instalar Falco en el Clúster
+helm install falco falcosecurity/falco -f falco-values.yaml --namespace falco --create-namespace
+
+* Verificar el despliegue
+kubectl get pods -n falco
+```
+portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3$ kubectl get pods -n falco
+NAME          READY   STATUS    RESTARTS   AGE
+falco-2x2zt   2/2     Running   0          50s
+falco-9bxwt   2/2     Running   0          50s
+falco-h7jdz   2/2     Running   0          50s
+portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3$ 
+```
+
+## simulando ataques
+
+* Provocar la alerta (El Ataque): se meterse a la fuerza al pod de Rust e intentar leer el archivo restringido /etc/shadow:
+kubectl exec -it deployment/rust-api-deployment -- cat /etc/shadow
+
+* Revisar los logs de seguridad: preguntar a todos los pods de Falco si vieron algo sospechoso buscando específicamente tu el num carnet. 
+kubectl logs -n falco -l app.kubernetes.io/name=falco -c falco | grep "202307534"
+
+![alt text](image-16.png)
+
+## El Sidecar con Dapr (Distributed Application Runtime)
+
+* Instalar la consola de Dapr e inicializar en GKE
+wget -q https://raw.githubusercontent.com/dapr/cli/master/install/install.sh -O - | /bin/bash
+dapr init -k
+
+* Inyectar el Sidecar en la API de Rust
+kubectl patch deployment rust-api-deployment -p '{"spec": {"template": {"metadata": {"annotations": {"dapr.io/app-protocol": "grpc"}}}}}'
+
+![alt text](image-17.png)
+
+* Revisar los logs del Sidecar
+kubectl logs deployment/rust-api-deployment -c daprd
+
+* Exponer el puerto de Dapr
+kubectl port-forward deployment/rust-api-deployment 3500:3500
+
+* Invocar API a través de Dapr
+
+# Ejecucion total
+
+## Demostración de Infraestructura y Operators
+todo el ecosistema está vivo y que los Operators (Valkey y Grafana) están gestionando los recursos, así como la inyección del Sidecar de Dapr.
+```
+kubectl get pods
+kubectl get svc
+```
+
+Resultado: 
+```
+portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3$ kubectl get pods
+NAME                                      READY   STATUS    RESTARTS   AGE
+go-client-deployment-58869868c7-9d5mw     1/1     Running   0          6h13m
+go-consumer-deployment-667798d8d9-fvpkx   1/1     Running   0          5h3m
+grafana-deployment-c57b7574d-8hx27        1/1     Running   0          168m
+rabbitmq-deployment-7f98dd4fc5-gds7j      1/1     Running   0          6h13m
+rust-api-deployment-5cbd9fd98c-c4xk6      2/2     Running   0          28m
+valkey-deployment-59fdcf4545-bhshz        1/1     Running   0          5h13m
+portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3$ kubectl get svc
+NAME                TYPE           CLUSTER-IP       EXTERNAL-IP       PORT(S)                               AGE
+go-client-service   ClusterIP      34.118.225.166   <none>            80/TCP                                8d
+grafana-service     LoadBalancer   34.118.234.1     136.119.200.239   80:30589/TCP                          168m
+kubernetes          ClusterIP      34.118.224.1     <none>            443/TCP                               8d
+rabbitmq-service    ClusterIP      34.118.234.23    <none>            5672/TCP,15672/TCP                    7d3h
+rust-api-dapr       ClusterIP      None             <none>            80/TCP,50001/TCP,50002/TCP,9090/TCP   43m
+rust-api-service    ClusterIP      34.118.229.86    <none>            80/TCP                                8d
+valkey-service      ClusterIP      34.118.238.114   <none>            6379/TCP                              5h13m
+portillo@portillo-Inspiron-15-7000-Gaming:~/Escritorio/SOPES1/202307534_LAB_SO1_2S2026/Proyecto3$ 
+```
+
+## Demostración de Flujo Asíncrono y Autoescalado (HPA)
+
+Prueba de sistema que soporta alta concurrencia, encola en RabbitMQ, y que los consumidores en Go insertan en la base de datos Valkey
+
+* Iniciar el ataque
+
+Abrir la interfaz web de Locust (o ejecútalo en consola).
+
+Apunta a la IP externa (LoadBalancer) de tu API en Rust.
+
+Configura un ataque masivo (ej. 1000 usuarios concurrentes).
+
+Paso B: Ver el Autoescalado (Consola 1)
+
+Comando: kubectl get hpa -w
+
+Qué debe mostrar: Verás cómo la columna TARGETS sube (ej. 311% / 50%) y la columna REPLICAS sube automáticamente de 1 a 3 (o el máximo que hayas configurado).
+
+Paso C: Ver el Consumo en Go (Consola 2)
+
+Comando: kubectl logs deployment/go-consumer-deployment -f
+
+Qué debe mostrar: Un flujo constante de logs imprimiendo los datos que se están leyendo de RabbitMQ y guardando en Valkey.

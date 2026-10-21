@@ -1,0 +1,8 @@
+customRules:
+  shadow-rule.yaml: |-
+    - rule: Detectar lectura de shadow
+      desc: Alerta cuando un contenedor intenta leer el archivo /etc/shadow
+      condition: (open_read and fd.name="/etc/shadow" and container) or (spawned_process and proc.cmdline contains "cat /etc/shadow" and container)
+      output: "Alerta SOPES1 [202307534]: Intento de lectura de /etc/shadow detectado en el pod=%k8s.pod.name (comando=%proc.cmdline)"
+      priority: WARNING
+      tags: [security, usac]
