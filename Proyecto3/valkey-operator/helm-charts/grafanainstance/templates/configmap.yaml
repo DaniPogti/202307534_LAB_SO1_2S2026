@@ -7,7 +7,333 @@ data:
     apiVersion: 1
     datasources:
     - name: Valkey
+      uid: valkey-ds
       type: redis-datasource
       url: redis://valkey-service:6379
       access: proxy
       isDefault: true
+  dashboard-provider.yaml: |-
+    apiVersion: 1
+    providers:
+    - name: 'MUMNK8s Dashboards'
+      orgId: 1
+      folder: ''
+      type: file
+      disableDeletion: false
+      editable: true
+      options:
+        path: /var/lib/grafana/dashboards
+  mumnk8s-dashboard.json: |-
+    {
+      "title": "M.U.M.N.K8s MONITORING DASHBOARD - CHN (202307534)",
+      "uid": "mumnk8s-202307534",
+      "timezone": "browser",
+      "schemaVersion": 38,
+      "version": 4,
+      "refresh": "5s",
+      "time": {
+        "from": "now-30s",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Max. Aviones en Aire",
+          "type": "stat",
+          "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "fixed", "fixedColor": "blue" }
+            }
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": { "values": false, "calcs": ["max"], "fields": "/^warplanes_in_air$/" }
+          },
+          "transformations": [
+            { "id": "extractFields", "options": { "source": "Value", "format": "json" } },
+            { "id": "convertFieldType", "options": { "conversions": [{ "targetField": "warplanes_in_air", "destinationType": "number" }] } }
+          ],
+          "targets": [{ "refId": "A", "type": "cli", "query": "LRANGE war_reports_data -15 -1" }]
+        },
+        {
+          "id": 2,
+          "title": "Min. Aviones en Aire",
+          "type": "stat",
+          "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "fixed", "fixedColor": "blue" }
+            }
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": { "values": false, "calcs": ["min"], "fields": "/^warplanes_in_air$/" }
+          },
+          "transformations": [
+            { "id": "extractFields", "options": { "source": "Value", "format": "json" } },
+            { "id": "convertFieldType", "options": { "conversions": [{ "targetField": "warplanes_in_air", "destinationType": "number" }] } }
+          ],
+          "targets": [{ "refId": "A", "type": "cli", "query": "LRANGE war_reports_data -15 -1" }]
+        },
+        {
+          "id": 3,
+          "title": "Max. Barcos en Mar",
+          "type": "stat",
+          "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "fixed", "fixedColor": "green" }
+            }
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": { "values": false, "calcs": ["max"], "fields": "/^warships_in_water$/" }
+          },
+          "transformations": [
+            { "id": "extractFields", "options": { "source": "Value", "format": "json" } },
+            { "id": "convertFieldType", "options": { "conversions": [{ "targetField": "warships_in_water", "destinationType": "number" }] } }
+          ],
+          "targets": [{ "refId": "A", "type": "cli", "query": "LRANGE war_reports_data -15 -1" }]
+        },
+        {
+          "id": 4,
+          "title": "Min. Barcos en Mar",
+          "type": "stat",
+          "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "fixed", "fixedColor": "green" }
+            }
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": { "values": false, "calcs": ["min"], "fields": "/^warships_in_water$/" }
+          },
+          "transformations": [
+            { "id": "extractFields", "options": { "source": "Value", "format": "json" } },
+            { "id": "convertFieldType", "options": { "conversions": [{ "targetField": "warships_in_water", "destinationType": "number" }] } }
+          ],
+          "targets": [{ "refId": "A", "type": "cli", "query": "LRANGE war_reports_data -15 -1" }]
+        },
+        {
+          "id": 5,
+          "title": "Moda de Aviones en Aire",
+          "type": "stat",
+          "gridPos": { "h": 5, "w": 6, "x": 0, "y": 5 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "fixed", "fixedColor": "blue" }
+            }
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" }
+          },
+          "targets": [{ "refId": "A", "type": "command", "command": "get", "keyName": "mode_warplanes" }]
+        },
+        {
+          "id": 6,
+          "title": "Moda de Barcos en Mar",
+          "type": "stat",
+          "gridPos": { "h": 5, "w": 6, "x": 6, "y": 5 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "fixed", "fixedColor": "green" }
+            }
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" }
+          },
+          "targets": [{ "refId": "A", "type": "command", "command": "get", "keyName": "mode_warships" }]
+        },
+        {
+          "id": 7,
+          "title": "Top 5 Países: Aviones en Aire",
+          "type": "bargauge",
+          "gridPos": { "h": 5, "w": 6, "x": 12, "y": 5 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "fixed", "fixedColor": "blue" }
+            }
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "valueMode": "color",
+            "showUnfilled": true,
+            "reduceOptions": { "values": true, "calcs": ["lastNotNull"], "fields": "" }
+          },
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": { "source": "Value", "format": "json" }
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  { "targetField": "warplanes_in_air", "destinationType": "number" }
+                ]
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "country": { "aggregations": [], "operation": "groupby" },
+                  "warplanes_in_air": { "aggregations": ["sum"], "operation": "aggregate" }
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "fields": {},
+                "sort": [{ "field": "warplanes_in_air (sum)", "desc": true }]
+              }
+            }
+          ],
+          "targets": [
+            {
+              "refId": "A",
+              "type": "cli",
+              "query": "LRANGE war_reports_data -500 -1"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "title": "Top 5 Países: Barcos en Mar",
+          "type": "bargauge",
+          "gridPos": { "h": 5, "w": 6, "x": 18, "y": 5 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "fixed", "fixedColor": "green" }
+            }
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "valueMode": "color",
+            "showUnfilled": true,
+            "reduceOptions": { "values": true, "calcs": ["lastNotNull"], "fields": "" }
+          },
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": { "source": "Value", "format": "json" }
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  { "targetField": "warships_in_water", "destinationType": "number" }
+                ]
+              }
+            },
+            {
+              "id": "groupBy",
+              "options": {
+                "fields": {
+                  "country": { "aggregations": [], "operation": "groupby" },
+                  "warships_in_water": { "aggregations": ["sum"], "operation": "aggregate" }
+                }
+              }
+            },
+            {
+              "id": "sortBy",
+              "options": {
+                "fields": {},
+                "sort": [{ "field": "warships_in_water (sum)", "desc": true }]
+              }
+            }
+          ],
+          "targets": [
+            {
+              "refId": "A",
+              "type": "cli",
+              "query": "LRANGE war_reports_data -500 -1"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "title": "PAÍS ASIGNADO:",
+          "type": "stat",
+          "gridPos": { "h": 6, "w": 6, "x": 0, "y": 10 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "options": {
+            "textMode": "value",
+            "colorMode": "none",
+            "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "/.*/" }
+          },
+          "targets": [{ "refId": "A", "type": "command", "command": "get", "keyName": "assigned_country" }]
+        },
+        {
+          "id": 10,
+          "title": "Reportes Recibidos (CHN):",
+          "type": "stat",
+          "gridPos": { "h": 6, "w": 6, "x": 6, "y": 10 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "fieldConfig": {
+            "defaults": {
+              "color": { "mode": "fixed", "fixedColor": "text" }
+            }
+          },
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "" }
+          },
+          "targets": [{ "refId": "A", "type": "command", "command": "get", "keyName": "total_reports_chn" }]
+        },
+        {
+          "id": 12,
+          "title": "# CARNET",
+          "type": "stat",
+          "gridPos": { "h": 3, "w": 12, "x": 0, "y": 16 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "options": {
+            "textMode": "value",
+            "colorMode": "none",
+            "reduceOptions": { "values": false, "calcs": ["lastNotNull"], "fields": "/.*/" }
+          },
+          "targets": [{ "refId": "A", "type": "command", "command": "get", "keyName": "carnet" }]
+        },
+        {
+          "id": 11,
+          "title": "Evolución Temporal del Tráfico - CHN (Aviones y Barcos)",
+          "type": "timeseries",
+          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 10 },
+          "datasource": { "type": "redis-datasource", "uid": "valkey-ds" },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 15,
+                "showPoints": "always"
+              }
+            }
+          },
+          "targets": [
+            { "refId": "A", "type": "command", "command": "xrange", "keyName": "stream:CHN", "start": "-", "end": "+", "count": 50 }
+          ]
+        }
+      ]
+    }

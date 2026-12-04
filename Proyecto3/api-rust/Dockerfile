@@ -1,6 +1,5 @@
 # Etapa 1: Compilación
 FROM rust:latest as builder
-RUN apt-get update && apt-get install -y protobuf-compiler
 WORKDIR /app
 COPY . .
 RUN cargo build --release
@@ -11,4 +10,6 @@ RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/
 WORKDIR /app
 COPY --from=builder /app/target/release/api-rust .
 EXPOSE 8000
+CMD ["./api-rust"]
+
 CMD ["./api-rust"]

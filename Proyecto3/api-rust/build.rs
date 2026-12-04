@@ -1,4 +1,3 @@
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    tonic_build::compile_protos("proto/report.proto")?;
-    Ok(())
+fn main() {
+    // API REST en Rust (entrada HTTP principal del sistema)
 }

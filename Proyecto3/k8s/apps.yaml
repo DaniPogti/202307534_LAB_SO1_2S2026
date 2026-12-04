@@ -1,38 +1,6 @@
-# Deployment y Service para Go
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: go-client-deployment
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: go-client
-  template:
-    metadata:
-      labels:
-        app: go-client
-    spec:
-      containers:
-      - name: go-client
-      #Cambiar por ip
-        image: 35.223.59.95:443/api-go-client:v1
-        ports:
-        - containerPort: 8080
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: go-client-service
-spec:
-  selector:
-    app: go-client
-  ports:
-  - protocol: TCP
-    port: 80
-    targetPort: 8080
----
-# Deployment y Service para Rust
+# ==============================================================================
+# 1. Deployment y Service para API REST en Rust (Puerta de Entrada + HPA 1-3)
+# ==============================================================================
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -49,10 +17,18 @@ spec:
     spec:
       containers:
       - name: rust-api
-      #Cambiar por ip
-        image: 35.223.59.95:443/api-rust:v1
+        image: 35.223.59.95:443/api-rust:v2
+        imagePullPolicy: Always
         ports:
         - containerPort: 8000
+        env:
+        - name: GO_CLIENT_ADDR
+          value: "go-client-service:80"
+        resources:
+          requests:
+            cpu: "50m"
+          limits:
+            cpu: "200m"
 ---
 apiVersion: v1
 kind: Service
@@ -65,3 +41,110 @@ spec:
   - protocol: TCP
     port: 80
     targetPort: 8000
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: rust-api-deployment
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: rust-api-deployment
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 30
+---
+# ==============================================================================
+# 2. Go Deployment 1: API REST y gRPC Client (Recibe de Rust, envía por gRPC)
+# ==============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-client-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: go-client
+  template:
+    metadata:
+      labels:
+        app: go-client
+    spec:
+      containers:
+      - name: go-client
+        image: 35.223.59.95:443/api-go-client:v3
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8080
+        env:
+        - name: GRPC_SERVER_ADDR
+          value: "go-grpc-server-service:50051"
+        resources:
+          requests:
+            cpu: "50m"
+          limits:
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: go-client-service
+spec:
+  selector:
+    app: go-client
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8080
+---
+# ==============================================================================
+# 3. Go Deployment 2: gRPC Server y Writer RabbitMQ (1 o 2 réplicas en pruebas)
+# ==============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: go-grpc-server-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: go-grpc-server
+  template:
+    metadata:
+      labels:
+        app: go-grpc-server
+    spec:
+      containers:
+      - name: go-grpc-server
+        image: 35.223.59.95:443/go-grpc-server:v1
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 50051
+        env:
+        - name: RABBITMQ_URL
+          value: "amqp://admin:admin123@rabbitmq-service:5672/"
+        resources:
+          requests:
+            cpu: "50m"
+          limits:
+            cpu: "200m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: go-grpc-server-service
+spec:
+  selector:
+    app: go-grpc-server
+  ports:
+  - protocol: TCP
+    port: 50051
+    targetPort: 50051

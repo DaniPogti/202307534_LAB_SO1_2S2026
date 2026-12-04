@@ -5,4 +5,4 @@ kind: Kustomization
 images:
 - name: controller
   newName: 35.223.59.95:443/valkey-operator
-  newTag: v3
+  newTag: v4

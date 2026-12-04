@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: grafana-deployment
 spec:
-  replicas: 1
+  replicas: {{ .Values.replicaCount | default 1 }}
   selector:
     matchLabels:
       app: grafana
@@ -22,7 +22,14 @@ spec:
               value: "redis-datasource"
           volumeMounts:
             - name: grafana-datasources-vol
-              mountPath: /etc/grafana/provisioning/datasources
+              mountPath: /etc/grafana/provisioning/datasources/datasource.yaml
+              subPath: datasource.yaml
+            - name: grafana-datasources-vol
+              mountPath: /etc/grafana/provisioning/dashboards/dashboard-provider.yaml
+              subPath: dashboard-provider.yaml
+            - name: grafana-datasources-vol
+              mountPath: /var/lib/grafana/dashboards/mumnk8s-dashboard.json
+              subPath: mumnk8s-dashboard.json
       volumes:
         - name: grafana-datasources-vol
           configMap:

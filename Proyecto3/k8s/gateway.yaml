@@ -22,5 +22,21 @@ spec:
         type: PathPrefix
         value: /grpc-202307534
     backendRefs:
-    - name: go-client-service  # ahora entra a Go
+    - name: rust-api-service
+      port: 80
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /dapr-202307534
+    backendRefs:
+    - name: rust-api-service
+      port: 80
+
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /dapr-202307534
+    backendRefs:
+    - name: rust-api-service
+      port: 80
       port: 80

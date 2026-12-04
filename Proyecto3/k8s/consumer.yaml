@@ -14,4 +14,10 @@ spec:
     spec:
       containers:
       - name: go-consumer
-        image: 35.223.59.95:443/go-consumer:v1
+        image: 35.223.59.95:443/go-consumer:v3
+        imagePullPolicy: Always
+        resources:
+          requests:
+            cpu: "50m"
+          limits:
+            cpu: "200m"
